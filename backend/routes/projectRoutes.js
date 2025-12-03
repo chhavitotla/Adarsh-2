@@ -38,4 +38,41 @@ router.get("/", async (req, res) => {
   }
 });
 
+// Route to get single project
+
+router.get("/:id", async (req, res) => {
+  const {id} = req.params;
+  try {
+    const project = await Project.findById(id);
+    res.json({project});
+  } catch (error) {
+    console.log("Error fetching project", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+})
+
+// Update project's verified field
+router.put("/:id/verify", async (req, res) => {
+  const { id } = req.params;
+  const { verified } = req.body;
+
+  try {
+    const project = await Project.findByIdAndUpdate(
+      id,
+      { verified },
+      { new: true }
+    );
+
+    if (!project) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
+    res.json({ project });
+  } catch (error) {
+    console.log("Error updating project", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+
 export default router;

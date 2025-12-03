@@ -6,7 +6,10 @@ const ProjectSchema = new mongoose.Schema(
       type: String,
       required: true
     },
-
+    verified: {
+      type: Boolean,
+      default: false
+    },
     // GeoJSON location for geo-tagging
     location: {
       type: {
