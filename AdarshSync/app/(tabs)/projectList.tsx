@@ -8,7 +8,7 @@ const isSameLocation = (a, b, tol = 0.0001) =>
   Math.abs(a.latitude - b.latitude) < tol &&
   Math.abs(a.longitude - b.longitude) < tol;
 
-export default function ProjectsScreen() {
+const ProjectsScreen = () => {
   const [projects, setProjects] = useState([]);
   const [userLocation, setUserLocation] = useState(null);
   const [locationFetched, setLocationFetched] = useState(false);
@@ -121,3 +121,5 @@ export default function ProjectsScreen() {
     </View>
   );
 }
+
+export default ProjectsScreen;
