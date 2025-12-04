@@ -14,7 +14,6 @@ import {
   Image,
   Switch,
   StatusBar,
-  StyleSheet,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -55,7 +54,7 @@ export default function LoginScreen() {
           setRemember(true);
         }
         const savedLang = await AsyncStorage.getItem(STORAGE_KEY_LANG);
-        if (savedLang && (languages.find((l) => l.code === (savedLang as LangCode)) !== undefined)) {
+        if (savedLang && languages.find((l) => l.code === (savedLang as LangCode)) !== undefined) {
           setLang(savedLang as LangCode);
         }
       } catch (e) {
@@ -179,57 +178,57 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView className={`flex-1 bg-white ${Platform.OS === 'android' ? 'pt-4' : ''}`}>
       <StatusBar
         backgroundColor="#ffffff"
         barStyle={Platform.OS === "ios" ? "dark-content" : "dark-content"}
       />
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
+
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1">
         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-          <View style={styles.container}>
+          <View className="flex-1 px-5 justify-center">
             {/* language selector */}
-            <View style={styles.langRow}>
-              {languages.map((l) => (
-                <TouchableOpacity
-                  key={l.code}
-                  onPress={async () => {
-                    setLang(l.code);
-                    try {
-                      await AsyncStorage.setItem(STORAGE_KEY_LANG, l.code);
-                    } catch {}
-                  }}
-                  style={[
-                    styles.langBtn,
-                    lang === l.code ? styles.langBtnActive : styles.langBtnInactive,
-                  ]}
-                  accessibilityLabel={`Set language ${l.label}`}
-                >
-                  <Text style={{ fontWeight: lang === l.code ? "700" : "500" }}>{l.label}</Text>
-                </TouchableOpacity>
-              ))}
+            <View className="flex-row justify-end mb-3">
+              {languages.map((l) => {
+                const isActive = lang === l.code;
+                return (
+                  <TouchableOpacity
+                    key={l.code}
+                    onPress={async () => {
+                      setLang(l.code);
+                      try {
+                        await AsyncStorage.setItem(STORAGE_KEY_LANG, l.code);
+                      } catch {}
+                    }}
+                    className={`px-3 py-1 rounded-lg ml-2 border ${isActive ? 'border-[#1F3566] font-semibold' : 'border-gray-200'}`}
+                    accessibilityLabel={`Set language ${l.label}`}>
+                    <Text className={`${isActive ? 'font-extrabold' : 'font-medium'}`}>{l.label}</Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
 
             {/* logo & title */}
-            <View style={styles.header}>
+            <View className="items-center mb-4">
               <Image
                 source={require("../assets/images/logo.png")}
-                style={styles.logo}
+                className="w-24 h-24"
                 resizeMode="contain"
                 accessibilityLabel="AdarshSync logo"
               />
 
-              <Text style={styles.title}>{T(lang, "titleLine1")}</Text>
-              <Text style={styles.title}>{T(lang, "titleLine2")}</Text>
+              <Text className="mt-1 text-gray-700 text-sm font-semibold text-center">{T(lang, "titleLine1")}</Text>
+              <Text className="mt-1 text-gray-700 text-sm font-semibold text-center">{T(lang, "titleLine2")}</Text>
             </View>
 
             {/* card */}
-            <View style={styles.card}>
+            <View className="bg-white rounded-xl p-4 shadow-sm">
               {/* username */}
               <TextInput
                 placeholder={T(lang, "loginId")}
                 value={username}
                 onChangeText={(v) => setUsername(v)}
-                style={[styles.input, usernameError ? styles.inputError : null]}
+                className={`h-12 px-3 rounded-lg border text-gray-900 ${usernameError ? 'border-red-500' : 'border-[#4B64A5]'}`}
                 placeholderTextColor="#9AA0A6"
                 returnKeyType="next"
                 onSubmitEditing={() => passwordRef.current?.focus()}
@@ -237,17 +236,17 @@ export default function LoginScreen() {
                 autoCapitalize="none"
                 accessibilityLabel="Username"
               />
-              {usernameError ? <Text style={styles.fieldError}>{usernameError}</Text> : null}
+              {usernameError ? <Text className="text-red-500 mt-1 text-xs">{usernameError}</Text> : null}
 
               {/* password */}
-              <View style={{ marginTop: 10 }}>
+              <View className="mt-2">
                 <TextInput
                   ref={passwordRef}
                   placeholder={T(lang, "password")}
                   value={password}
                   onChangeText={(v) => setPassword(v)}
                   secureTextEntry={!showPassword}
-                  style={[styles.input, passwordError ? styles.inputError : null]}
+                  className={`h-12 px-3 rounded-lg border text-gray-900 ${passwordError ? 'border-red-500' : 'border-[#4B64A5]'}`}
                   placeholderTextColor="#9AA0A6"
                   returnKeyType="done"
                   onSubmitEditing={submit}
@@ -256,40 +255,40 @@ export default function LoginScreen() {
 
                 <TouchableOpacity
                   onPress={() => setShowPassword((s) => !s)}
-                  style={styles.showBtn}
+                  className="absolute right-3 top-3"
                   accessibilityLabel={showPassword ? "Hide password" : "Show password"}
                 >
-                  <Text style={{ color: "#1F3566", fontWeight: "600" }}>{showPassword ? T(lang, "hide") : T(lang, "show")}</Text>
+                  <Text className="text-[#1F3566] font-semibold">{showPassword ? T(lang, "hide") : T(lang, "show")}</Text>
                 </TouchableOpacity>
               </View>
 
-              {passwordError ? <Text style={styles.fieldError}>{passwordError}</Text> : null}
+              {passwordError ? <Text className="text-red-500 mt-1 text-xs">{passwordError}</Text> : null}
 
               {/* remember + forgot */}
-              <View style={styles.rowSpace}>
-                <View style={styles.row}>
+              <View className="mt-3 flex-row justify-between items-center">
+                <View className="flex-row items-center">
                   <Switch value={remember} onValueChange={setRemember} />
-                  <Text style={{ marginLeft: 8 }}>Remember me</Text>
+                  <Text className="ml-2">Remember me</Text>
                 </View>
 
                 <TouchableOpacity onPress={() => Alert.alert(T(lang, "forgot"))}>
-                  <Text style={{ color: "#1F3566" }}>{T(lang, "forgot")}</Text>
+                  <Text className="text-[#1F3566]">{T(lang, "forgot")}</Text>
                 </TouchableOpacity>
               </View>
 
               {/* submit */}
               <TouchableOpacity
                 onPress={submit}
-                style={[styles.submitBtn, loading ? styles.submitBtnDisabled : null]}
+                className={`mt-4 h-12 rounded-lg items-center justify-center ${loading ? 'bg-gray-400' : 'bg-[#1F3566]'}`}
                 disabled={loading}
                 accessibilityRole="button"
               >
-                {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>{T(lang, "signIn")}</Text>}
+                {loading ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-bold">{T(lang, "signIn")}</Text>}
               </TouchableOpacity>
             </View>
 
-            <View style={{ alignItems: "center", marginTop: 18 }}>
-              <Text style={{ color: "#9CA3AF", fontSize: 12 }}>{T(lang, "version")}</Text>
+            <View className="items-center mt-4">
+              <Text className="text-gray-400 text-xs">{T(lang, "version")}</Text>
             </View>
           </View>
         </TouchableWithoutFeedback>
@@ -297,48 +296,3 @@ export default function LoginScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#ffffff", paddingTop: Platform.OS === "android" ? StatusBar.currentHeight : 0 },
-  flex: { flex: 1 },
-  container: { flex: 1, paddingHorizontal: 20, justifyContent: "center" },
-  langRow: { flexDirection: "row", justifyContent: "flex-end", marginBottom: 12 },
-  langBtn: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, marginLeft: 8, borderWidth: 1 },
-  langBtnActive: { borderColor: "#1F3566", backgroundColor: "#fff" },
-  langBtnInactive: { borderColor: "#E5E7EB", backgroundColor: "#fff" },
-  header: { alignItems: "center", marginBottom: 18 },
-  logo: { width: 96, height: 96 },
-  title: { marginTop: 6, color: "#374151", fontSize: 14, fontWeight: "600", textAlign: "center" },
-  card: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    padding: 14,
-    shadowColor: "#000",
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  input: {
-    height: 48,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    borderColor: "#4B64A5",
-    borderWidth: 1,
-    color: "#111827",
-  },
-  inputError: { borderColor: "#ef4444" },
-  fieldError: { color: "#ef4444", marginTop: 6, fontSize: 12 },
-  showBtn: { position: "absolute", right: 12, top: 12 },
-  rowSpace: { marginTop: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  row: { flexDirection: "row", alignItems: "center" },
-  submitBtn: {
-    marginTop: 14,
-    height: 48,
-    borderRadius: 10,
-    backgroundColor: "#1F3566",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  submitBtnDisabled: { backgroundColor: "#9CA3AF" },
-  submitText: { color: "#fff", fontWeight: "700" },
-});
