@@ -515,7 +515,6 @@ const VdpFormScreen: React.FC = () => {
     required,
     multiline,
     keyboardType,
-    disableScroll,
     }: {
         label: string;
         value: string;
@@ -531,11 +530,11 @@ const VdpFormScreen: React.FC = () => {
         disableScroll?: boolean;
     }) => (
     <View className="mb-3">
-        <Text className="text-xs text-gray-700 mb-1">
+    <Text className="text-xs text-gray-700 mb-1">
         {label}
         {required && <Text className="text-red-500"> *</Text>}
-        </Text>
-        <TextInput
+    </Text>
+    <TextInput
         value={value}
         onChangeText={onChangeText}
         multiline={multiline}
@@ -548,7 +547,7 @@ const VdpFormScreen: React.FC = () => {
         placeholderTextColor="#9AA0A6"
         // important tweaks:
         blurOnSubmit={false}             // don't blur on return key
-        scrollEnabled={!(disableScroll && multiline)}
+        scrollEnabled={multiline ? false : true}
         />
     </View>
     );
@@ -1180,7 +1179,7 @@ const VdpFormScreen: React.FC = () => {
         ref={scrollRef}
         className="flex-1 px-5 pt-3"
         keyboardShouldPersistTaps="always"
-        keyboardDismissMode="on-drag"
+        keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "none"}
         contentContainerStyle={{ paddingBottom: 80 }}
       >
         {/* Village info strip */}
