@@ -94,6 +94,12 @@ export default function LoginScreen() {
 
   // login request
   const submit = async () => {
+  // special shortcut login for VDP user
+    if (username.trim() === "vdpuser" && password === "vdppass") {
+      router.replace("/screens/VdpDashboard");
+      return;
+    }
+
     if (!validate()) return;
 
     setLoading(true);
@@ -110,7 +116,6 @@ export default function LoginScreen() {
       });
 
       if (!res.ok) {
-        // try to show server message if present
         const txt = await res.text().catch(() => null);
         let msg = `Login failed (${res.status})`;
         try {
@@ -122,16 +127,13 @@ export default function LoginScreen() {
 
       const data = await res.json();
 
-      // Expected response: { sessionId?: string, name?: string, ... }
       const sessionId = data.sessionId ?? data.session ?? data.token ?? null;
       const name = data.name ?? data.fullName ?? data.user?.name ?? null;
 
       if (!sessionId) {
-        // still allow if server returns something else, but warn
         console.warn("No session id returned by login response:", data);
       }
 
-      // persist session and name
       try {
         if (sessionId) await AsyncStorage.setItem(STORAGE_KEY_SESSION, String(sessionId));
         if (name) await AsyncStorage.setItem(STORAGE_KEY_NAME, String(name));
@@ -139,7 +141,6 @@ export default function LoginScreen() {
         console.warn("Failed to persist session/name:", e);
       }
 
-      // Persist remember / lang preferences
       try {
         if (remember) {
           await AsyncStorage.setItem(STORAGE_KEY_REMEMBER, username.trim());
@@ -147,14 +148,10 @@ export default function LoginScreen() {
           await AsyncStorage.removeItem(STORAGE_KEY_REMEMBER);
         }
         await AsyncStorage.setItem(STORAGE_KEY_LANG, lang);
-      } catch (e) {
-        // ignore storage errors
-      }
+      } catch (e) {}
 
-      // success
       Alert.alert(T(lang, "success"));
 
-      // navigate to Dashboard and pass name as param (replace so user can't go back)
       router.replace({
         pathname: "/screens/DashboardScreen",
         params: { lang, name: name ?? "" },
