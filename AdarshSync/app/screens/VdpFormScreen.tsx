@@ -211,6 +211,9 @@ const VdpFormScreen: React.FC = () => {
     format4: [],
   });
 
+  // Track whether any input is focused so we can avoid accidental dismissals
+  const [isInputFocused, setIsInputFocused] = useState(false);
+
   // ---------- helpers ----------
 
   const scrollToTop = () => {
@@ -508,49 +511,60 @@ const VdpFormScreen: React.FC = () => {
 
   // ---------- UI helpers ----------
 
-  const Field = ({
-    label,
-    value,
-    onChangeText,
-    required,
-    multiline,
-    keyboardType,
-    }: {
-        label: string;
-        value: string;
-        onChangeText: (t: string) => void;
-        required?: boolean;
-        multiline?: boolean;
-        keyboardType?:
+  // Memoized Field component to avoid remounts that can steal focus.
+  const Field = React.useMemo(
+    () =>
+      React.memo(
+        ({
+          label,
+          value,
+          onChangeText,
+          required,
+          multiline,
+          keyboardType,
+        }: {
+          label: string;
+          value: string;
+          onChangeText: (t: string) => void;
+          required?: boolean;
+          multiline?: boolean;
+          keyboardType?:
             | "default"
             | "numeric"
             | "email-address"
             | "phone-pad"
             | "number-pad";
-        disableScroll?: boolean;
-    }) => (
-    <View className="mb-3">
-    <Text className="text-xs text-gray-700 mb-1">
-        {label}
-        {required && <Text className="text-red-500"> *</Text>}
-    </Text>
-    <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        multiline={multiline}
-        keyboardType={keyboardType}
-        textAlignVertical={multiline ? "top" : "center"}
-        className={`${
-            multiline ? "min-h-[70px]" : "h-10"
-        } px-3 rounded-lg border border-gray-300 bg-white text-gray-900`}
-        placeholder={label}
-        placeholderTextColor="#9AA0A6"
-        // important tweaks:
-        blurOnSubmit={false}             // don't blur on return key
-        scrollEnabled={multiline ? false : true}
-        />
-    </View>
-    );
+          disableScroll?: boolean;
+        }) => (
+          <View className="mb-3">
+            <Text className="text-xs text-gray-700 mb-1">
+              {label}
+              {required && <Text className="text-red-500"> *</Text>}
+            </Text>
+            <TextInput
+              value={value}
+              onChangeText={onChangeText}
+              multiline={multiline}
+              keyboardType={keyboardType}
+              textAlignVertical={multiline ? "top" : "center"}
+              className={`${
+                multiline ? "min-h-[70px]" : "h-10"
+              } px-3 rounded-lg border border-gray-300 bg-white text-gray-900`}
+              placeholder={label}
+              placeholderTextColor="#9AA0A6"
+              // important tweaks:
+              blurOnSubmit={false}
+              // Don't change `scrollEnabled` per-input — let the ScrollView
+              // manage scrolling. Also track focus to avoid accidental
+              // dismissals when inputs are active.
+              onFocus={() => setIsInputFocused(true)}
+              onBlur={() => setIsInputFocused(false)}
+            />
+          </View>
+        )
+      ),
+    []
+  );
 
   // ---------- format-specific renderers ----------
 
