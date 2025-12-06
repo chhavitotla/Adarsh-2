@@ -17,6 +17,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const VDP_SUBMITTED_KEY_PREFIX = "adarshsync_vdp_submitted_";
+const API_BASE_URL = "https://backendpmajay.vercel.app/";
+const VDP_SUBMIT_URL = `${API_BASE_URL}/village/vdp/submit`;
 
 type Format1Data = {
   villageName: string;
@@ -131,7 +133,7 @@ const VdpFormScreen: React.FC = () => {
   const [showErrors, setShowErrors] = useState(false);
 
   const scrollRef = useRef<ScrollView | null>(null);
-
+  const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState<FormData>({
     format1: {
       villageName: params.villageName ?? "",
@@ -487,24 +489,65 @@ const VdpFormScreen: React.FC = () => {
         return;
     }
 
-    // Mark that VDP has been submitted (per village)
+    setSubmitting(true);
     try {
         const villageId = (params.villageId as string) || "default";
+        const villageCode = (params.villageCode as string) || null;
+        const villageName =
+        (params.villageName as string) || formData.format1.villageName;
+
+        // 🔥 payload sent to /village/vdp/submit
+        const payload = {
+        villageId,
+        villageCode,
+        villageName,
+        data: formData, // if your backend wants separate fields, split this out
+        };
+
+        const res = await fetch("/village/vdp/submit", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+        });
+
+        if (!res.ok) {
+        const txt = await res.text().catch(() => null);
+        let msg = `Submit failed (${res.status})`;
+        try {
+            const json = txt ? JSON.parse(txt) : null;
+            if (json?.message) msg = json.message;
+        } catch {}
+        throw new Error(msg);
+        }
+
+        // ✅ Mark that VDP has been submitted (per village) only after success
+        try {
         const key = VDP_SUBMITTED_KEY_PREFIX + villageId;
         await AsyncStorage.setItem(key, "true");
-    } catch (e) {
+        } catch (e) {
         console.warn("Failed to persist VDP submission flag", e);
-    }
+        }
 
-    // Later you will replace this with real axios POST
-    console.log("Final VDP form data ready to submit:", formData);
-    Alert.alert(
+        console.log("Final VDP form data submitted:", formData);
+        Alert.alert(
         "VDP Submitted",
-        "All formats are valid and the VDP has been recorded (local demo)."
-    );
+        "All formats are valid and the VDP has been submitted."
+        );
 
-    router.replace("/screens/VdpDashboard");
+        router.replace("/screens/VdpDashboard");
+    } catch (e: any) {
+        console.warn("Failed to submit VDP", e);
+        Alert.alert(
+        "Submit failed",
+        e?.message ?? "Could not submit VDP. Please try again."
+        );
+    } finally {
+        setSubmitting(false);
+    }
     };
+
 
   // ---------- UI helpers ----------
 
@@ -1239,14 +1282,17 @@ const VdpFormScreen: React.FC = () => {
             <Text className="text-sm text-white font-semibold">Next</Text>
           </TouchableOpacity>
         ) : (
-          <TouchableOpacity
+        <TouchableOpacity
             onPress={handleSubmitAll}
-            className="flex-1 h-11 ml-2 rounded-lg items-center justify-center bg-[#1F3566]"
-          >
+            disabled={submitting}
+            className={`flex-1 h-11 ml-2 rounded-lg items-center justify-center ${
+                submitting ? "bg-gray-400" : "bg-[#1F3566]"
+            }`}
+            >
             <Text className="text-sm text-white font-semibold">
-              Submit All Formats
+                {submitting ? "Submitting..." : "Submit All Formats"}
             </Text>
-          </TouchableOpacity>
+        </TouchableOpacity>
         )}
       </View>
     </SafeAreaView>
