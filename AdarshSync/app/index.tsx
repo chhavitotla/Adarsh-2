@@ -46,6 +46,23 @@ export default function LoginScreen() {
 
   const passwordRef = useRef<TextInput | null>(null);
 
+  // NEW STATES
+  const [suggestedPass, setSuggestedPass] = useState("");
+  const [suggestVisible, setSuggestVisible] = useState(false);
+  const [showSuggestedPassword, setShowSuggestedPassword] = useState(false);
+
+  // generate password function
+  const generatePassword = () => {
+    const length = 12;
+    const chars =
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()";
+    let pass = "";
+    for (let i = 0; i < length; i++) {
+      pass += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return pass;
+  };
+
   // load remembered username & lang
   useEffect(() => {
     (async () => {
@@ -56,7 +73,11 @@ export default function LoginScreen() {
           setRemember(true);
         }
         const savedLang = await AsyncStorage.getItem(STORAGE_KEY_LANG);
-        if (savedLang && languages.find((l) => l.code === (savedLang as LangCode)) !== undefined) {
+        if (
+          savedLang &&
+          languages.find((l) => l.code === (savedLang as LangCode)) !==
+            undefined
+        ) {
           setLang(savedLang as LangCode);
         }
       } catch (e) {
@@ -72,10 +93,9 @@ export default function LoginScreen() {
     setPasswordError(null);
 
     if (!username.trim()) {
-      setUsernameError(T(lang, "validation")); // generic validation string from i18n
+      setUsernameError(T(lang, "validation"));
       ok = false;
     } else if (username.includes("@")) {
-      // basic email regex check
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailRegex.test(username.trim())) {
         setUsernameError("Enter a valid email address");
@@ -92,6 +112,22 @@ export default function LoginScreen() {
     }
 
     return ok;
+  };
+
+  // NEW: generate suggestion when email is entered
+  const handleUsernameChange = (v: string) => {
+    setUsername(v);
+
+    // generate password when a valid email is typed
+    if (v.includes("@") && v.length > 5) {
+      const newPass = generatePassword();
+      setSuggestedPass(newPass);
+      setSuggestVisible(true);
+      setShowSuggestedPassword(false);
+    } else {
+      setSuggestVisible(false);
+      setSuggestedPass("");
+    }
   };
 
   // login request
@@ -123,10 +159,11 @@ export default function LoginScreen() {
 
       const data = await res.json();
 
-      const sessionId = data.sessionId ?? data.session ?? data.token ?? null;
-      const name = data.name ?? data.fullName ?? data.user?.name ?? null;
+      const sessionId =
+        data.sessionId ?? data.session ?? data.token ?? null;
+      const name =
+        data.name ?? data.fullName ?? data.user?.name ?? null;
 
-      // 👇 extract roles from response
       const roles: string[] = Array.isArray(data.roles)
         ? data.roles
         : Array.isArray(data.user?.roles)
@@ -135,20 +172,25 @@ export default function LoginScreen() {
         ? [data.role]
         : [];
 
-      // is this user a VDP user?
       const isVdpUser = roles.some((r) => VDP_ROLES.includes(r));
 
       if (!sessionId) {
-        console.warn("No session id returned by login response:", data);
+        console.warn(
+          "No session id returned by login response:",
+          data
+        );
       }
 
       try {
         if (sessionId)
           await AsyncStorage.setItem(STORAGE_KEY_SESSION, String(sessionId));
-        if (name) await AsyncStorage.setItem(STORAGE_KEY_NAME, String(name));
-        // optionally store roles too
+        if (name)
+          await AsyncStorage.setItem(STORAGE_KEY_NAME, String(name));
         if (roles.length > 0) {
-          await AsyncStorage.setItem("adarshsync_user_roles", JSON.stringify(roles));
+          await AsyncStorage.setItem(
+            "adarshsync_user_roles",
+            JSON.stringify(roles)
+          );
         }
       } catch (e) {
         console.warn("Failed to persist session/name/roles:", e);
@@ -168,7 +210,6 @@ export default function LoginScreen() {
 
       Alert.alert(T(lang, "success"));
 
-      // Route based on role(s)
       if (isVdpUser) {
         router.replace("/screens/VdpDashboard");
       } else {
@@ -179,13 +220,15 @@ export default function LoginScreen() {
       }
     } catch (e: any) {
       console.error("login error", e);
-      Alert.alert("Login failed", e?.message ?? "Could not login. Try again.");
+      Alert.alert(
+        "Login failed",
+        e?.message ?? "Could not login. Try again."
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  // safe helper: try parse text as json
   const textToJson = (txt: any) => {
     if (!txt) return null;
     try {
@@ -196,13 +239,22 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView className={`flex-1 bg-white ${Platform.OS === 'android' ? 'pt-4' : ''}`}>
+    <SafeAreaView
+      className={`flex-1 bg-white ${
+        Platform.OS === "android" ? "pt-4" : ""
+      }`}
+    >
       <StatusBar
         backgroundColor="#ffffff"
-        barStyle={Platform.OS === "ios" ? "dark-content" : "dark-content"}
+        barStyle={
+          Platform.OS === "ios" ? "dark-content" : "dark-content"
+        }
       />
 
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1">
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        className="flex-1"
+      >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
           <View className="flex-1 px-5 justify-center">
             {/* language selector */}
@@ -215,12 +267,26 @@ export default function LoginScreen() {
                     onPress={async () => {
                       setLang(l.code);
                       try {
-                        await AsyncStorage.setItem(STORAGE_KEY_LANG, l.code);
+                        await AsyncStorage.setItem(
+                          STORAGE_KEY_LANG,
+                          l.code
+                        );
                       } catch {}
                     }}
-                    className={`px-3 py-1 rounded-lg ml-2 border ${isActive ? 'border-[#1F3566] font-semibold' : 'border-gray-200'}`}
-                    accessibilityLabel={`Set language ${l.label}`}>
-                    <Text className={`${isActive ? 'font-extrabold' : 'font-medium'}`}>{l.label}</Text>
+                    className={`px-3 py-1 rounded-lg ml-2 border ${
+                      isActive
+                        ? "border-[#1F3566] font-semibold"
+                        : "border-gray-200"
+                    }`}
+                    accessibilityLabel={`Set language ${l.label}`}
+                  >
+                    <Text
+                      className={`${
+                        isActive ? "font-extrabold" : "font-medium"
+                      }`}
+                    >
+                      {l.label}
+                    </Text>
                   </TouchableOpacity>
                 );
               })}
@@ -235,8 +301,12 @@ export default function LoginScreen() {
                 accessibilityLabel="AdarshSync logo"
               />
 
-              <Text className="mt-1 text-gray-700 text-sm font-semibold text-center">{T(lang, "titleLine1")}</Text>
-              <Text className="mt-1 text-gray-700 text-sm font-semibold text-center">{T(lang, "titleLine2")}</Text>
+              <Text className="mt-1 text-gray-700 text-sm font-semibold text-center">
+                {T(lang, "titleLine1")}
+              </Text>
+              <Text className="mt-1 text-gray-700 text-sm font-semibold text-center">
+                {T(lang, "titleLine2")}
+              </Text>
             </View>
 
             {/* card */}
@@ -245,16 +315,26 @@ export default function LoginScreen() {
               <TextInput
                 placeholder={T(lang, "loginId")}
                 value={username}
-                onChangeText={(v) => setUsername(v)}
-                className={`h-12 px-3 rounded-lg border text-gray-900 ${usernameError ? 'border-red-500' : 'border-[#4B64A5]'}`}
+                onChangeText={handleUsernameChange}
+                className={`h-12 px-3 rounded-lg border text-gray-900 ${
+                  usernameError
+                    ? "border-red-500"
+                    : "border-[#4B64A5]"
+                }`}
                 placeholderTextColor="#9AA0A6"
                 returnKeyType="next"
                 onSubmitEditing={() => passwordRef.current?.focus()}
-                keyboardType={username.includes("@") ? "email-address" : "default"}
+                keyboardType={
+                  username.includes("@") ? "email-address" : "default"
+                }
                 autoCapitalize="none"
                 accessibilityLabel="Username"
               />
-              {usernameError ? <Text className="text-red-500 mt-1 text-xs">{usernameError}</Text> : null}
+              {usernameError ? (
+                <Text className="text-red-500 mt-1 text-xs">
+                  {usernameError}
+                </Text>
+              ) : null}
 
               {/* password */}
               <View className="mt-2">
@@ -264,7 +344,11 @@ export default function LoginScreen() {
                   value={password}
                   onChangeText={(v) => setPassword(v)}
                   secureTextEntry={!showPassword}
-                  className={`h-12 px-3 rounded-lg border text-gray-900 ${passwordError ? 'border-red-500' : 'border-[#4B64A5]'}`}
+                  className={`h-12 px-3 rounded-lg border text-gray-900 ${
+                    passwordError
+                      ? "border-red-500"
+                      : "border-[#4B64A5]"
+                  }`}
                   placeholderTextColor="#9AA0A6"
                   returnKeyType="done"
                   onSubmitEditing={submit}
@@ -274,39 +358,115 @@ export default function LoginScreen() {
                 <TouchableOpacity
                   onPress={() => setShowPassword((s) => !s)}
                   className="absolute right-3 top-3"
-                  accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+                  accessibilityLabel={
+                    showPassword ? "Hide password" : "Show password"
+                  }
                 >
-                  <Text className="text-[#1F3566] font-semibold">{showPassword ? T(lang, "hide") : T(lang, "show")}</Text>
+                  <Text className="text-[#1F3566] font-semibold">
+                    {showPassword ? T(lang, "hide") : T(lang, "show")}
+                  </Text>
                 </TouchableOpacity>
               </View>
 
-              {passwordError ? <Text className="text-red-500 mt-1 text-xs">{passwordError}</Text> : null}
+              {passwordError ? (
+                <Text className="text-red-500 mt-1 text-xs">
+                  {passwordError}
+                </Text>
+              ) : null}
+
+              {/* NEW: Password Suggestion UI */}
+              {suggestVisible && suggestedPass ? (
+                <View className="mt-3">
+                  <Text className="text-gray-700 text-sm">
+                    Suggested password:
+                  </Text>
+
+                  <Text className="text-gray-900 font-semibold mt-1">
+                    {showSuggestedPassword
+                      ? suggestedPass
+                      : "************"}
+                  </Text>
+
+                  <View className="flex-row mt-2">
+                    <TouchableOpacity
+                      onPress={() =>
+                        setShowSuggestedPassword((p) => !p)
+                      }
+                      className="mr-4"
+                    >
+                      <Text className="text-[#1F3566] font-semibold">
+                        {showSuggestedPassword ? "Hide" : "Show"}
+                      </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      onPress={() => {
+                        setPassword(suggestedPass);
+                        setSuggestVisible(false);
+                      }}
+                      className="mr-4"
+                    >
+                      <Text className="text-[#1F3566] font-semibold">
+                        Accept
+                      </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      onPress={() => {
+                        setSuggestVisible(false);
+                        setSuggestedPass("");
+                      }}
+                    >
+                      <Text className="text-[#1F3566] font-semibold">
+                        Reject
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ) : null}
 
               {/* remember + forgot */}
               <View className="mt-3 flex-row justify-between items-center">
                 <View className="flex-row items-center">
-                  <Switch value={remember} onValueChange={setRemember} />
+                  <Switch
+                    value={remember}
+                    onValueChange={setRemember}
+                  />
                   <Text className="ml-2">Remember me</Text>
                 </View>
 
-                <TouchableOpacity onPress={() => Alert.alert(T(lang, "forgot"))}>
-                  <Text className="text-[#1F3566]">{T(lang, "forgot")}</Text>
+                <TouchableOpacity
+                  onPress={() => Alert.alert(T(lang, "forgot"))}
+                >
+                  <Text className="text-[#1F3566]">
+                    {T(lang, "forgot")}
+                  </Text>
                 </TouchableOpacity>
               </View>
 
               {/* submit */}
               <TouchableOpacity
                 onPress={submit}
-                className={`mt-4 h-12 rounded-lg items-center justify-center ${loading ? 'bg-gray-400' : 'bg-[#1F3566]'}`}
+                className={`mt-4 h-12 rounded-lg items-center justify-center ${
+                  loading ? "bg-gray-400" : "bg-[#1F3566]"
+                }`}
                 disabled={loading}
                 accessibilityRole="button"
               >
-                {loading ? <ActivityIndicator color="#fff" /> : <Text className="text-white font-bold">{T(lang, "signIn")}</Text>}
+                {loading ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text className="text-white font-bold">
+                    {T(lang, "signIn")}
+                  </Text>
+                )}
               </TouchableOpacity>
             </View>
 
             <View className="items-center mt-4">
-              <Text className="text-gray-400 text-xs">{T(lang, "version")}</Text>
+              <Text className="text-gray-400 text-xs">
+                {T(lang, "version")}
+              </Text>
             </View>
           </View>
         </TouchableWithoutFeedback>
