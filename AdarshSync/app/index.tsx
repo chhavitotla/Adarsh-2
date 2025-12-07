@@ -29,6 +29,8 @@ const STORAGE_KEY_NAME = "adarshsync_user_name";
 
 const LOGIN_URL = "https://backendpmajay.vercel.app/auth/login";
 
+const VDP_ROLES = ["VILLAGE"];
+
 export default function LoginScreen() {
   const router = useRouter();
 
@@ -94,12 +96,6 @@ export default function LoginScreen() {
 
   // login request
   const submit = async () => {
-  // special shortcut login for VDP user
-    if (username.trim() === "vdpuser" && password === "vdppass") {
-      router.replace("/screens/VdpDashboard");
-      return;
-    }
-
     if (!validate()) return;
 
     setLoading(true);
@@ -130,20 +126,40 @@ export default function LoginScreen() {
       const sessionId = data.sessionId ?? data.session ?? data.token ?? null;
       const name = data.name ?? data.fullName ?? data.user?.name ?? null;
 
+      // 👇 extract roles from response
+      const roles: string[] = Array.isArray(data.roles)
+        ? data.roles
+        : Array.isArray(data.user?.roles)
+        ? data.user.roles
+        : typeof data.role === "string"
+        ? [data.role]
+        : [];
+
+      // is this user a VDP user?
+      const isVdpUser = roles.some((r) => VDP_ROLES.includes(r));
+
       if (!sessionId) {
         console.warn("No session id returned by login response:", data);
       }
 
       try {
-        if (sessionId) await AsyncStorage.setItem(STORAGE_KEY_SESSION, String(sessionId));
+        if (sessionId)
+          await AsyncStorage.setItem(STORAGE_KEY_SESSION, String(sessionId));
         if (name) await AsyncStorage.setItem(STORAGE_KEY_NAME, String(name));
+        // optionally store roles too
+        if (roles.length > 0) {
+          await AsyncStorage.setItem("adarshsync_user_roles", JSON.stringify(roles));
+        }
       } catch (e) {
-        console.warn("Failed to persist session/name:", e);
+        console.warn("Failed to persist session/name/roles:", e);
       }
 
       try {
         if (remember) {
-          await AsyncStorage.setItem(STORAGE_KEY_REMEMBER, username.trim());
+          await AsyncStorage.setItem(
+            STORAGE_KEY_REMEMBER,
+            username.trim()
+          );
         } else {
           await AsyncStorage.removeItem(STORAGE_KEY_REMEMBER);
         }
@@ -152,10 +168,15 @@ export default function LoginScreen() {
 
       Alert.alert(T(lang, "success"));
 
-      router.replace({
-        pathname: "/screens/DashboardScreen",
-        params: { lang, name: name ?? "" },
-      });
+      // Route based on role(s)
+      if (isVdpUser) {
+        router.replace("/screens/VdpDashboard");
+      } else {
+        router.replace({
+          pathname: "/screens/DashboardScreen",
+          params: { lang, name: name ?? "" },
+        });
+      }
     } catch (e: any) {
       console.error("login error", e);
       Alert.alert("Login failed", e?.message ?? "Could not login. Try again.");
