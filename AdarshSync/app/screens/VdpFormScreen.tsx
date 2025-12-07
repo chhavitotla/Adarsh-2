@@ -496,15 +496,14 @@ const VdpFormScreen: React.FC = () => {
         const villageName =
         (params.villageName as string) || formData.format1.villageName;
 
-        // 🔥 payload sent to /village/vdp/submit
         const payload = {
         villageId,
         villageCode,
         villageName,
-        data: formData, // if your backend wants separate fields, split this out
+        ...formData, // if your backend wants separate fields, split this out
         };
-
-        const res = await fetch("/village/vdp/submit", {
+        console.log(payload)
+        const res = await fetch(VDP_SUBMIT_URL, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
